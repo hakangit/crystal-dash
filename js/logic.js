@@ -9,17 +9,23 @@ const CrystalLogic = (() => {
   const LEVEL_CLEAR_BONUS = 500;
   const TIME_BONUS_PER_SEC = 2; // leftover time value (soft)
   const FALL_Y = -20;
-  const GRAVITY = 28;
-  const JUMP_SPEED = 11.5;
-  const MOVE_SPEED = 9;
-  const DASH_SPEED = 16;
-  const DASH_DURATION = 0.22;
-  const AIR_CONTROL = 0.55;
-  const FRICTION = 12;
-  const GEM_RADIUS = 1.1;
-  const RING_RADIUS = 1.6;
-  const PORTAL_RADIUS = 2.2;
-  const PLAYER_RADIUS = 0.45;
+  // Friendlier platformer tuning (wider jumps, stickier air control)
+  const GRAVITY = 22;
+  const JUMP_SPEED = 12.5;
+  const MOVE_SPEED = 11;
+  const DASH_SPEED = 18;
+  const DASH_DURATION = 0.28;
+  const AIR_CONTROL = 0.85;
+  const FRICTION = 10;
+  const GEM_RADIUS = 1.45;
+  const RING_RADIUS = 1.9;
+  const PORTAL_RADIUS = 2.6;
+  const PLAYER_RADIUS = 0.5;
+  // coyote time + jump buffer handled in player (seconds)
+  const COYOTE_TIME = 0.14;
+  const JUMP_BUFFER = 0.14;
+  // slightly taller land snap so jumps feel sticky
+  const LAND_SNAP = 0.55;
   const PLAYER_HEIGHT = 1.1;
 
   function createRunState(levelIndex, levelData) {
@@ -78,18 +84,20 @@ const CrystalLogic = (() => {
   function groundY(platforms, px, pz, py, vy) {
     const feetY = py;
     let best = null;
+    // slightly larger footprint = easier landings
+    const r = PLAYER_RADIUS * 1.15;
     for (const p of platforms) {
       const halfW = p.w / 2;
       const halfD = p.d / 2;
       const top = p.y + p.h / 2;
       if (
-        px + PLAYER_RADIUS > p.x - halfW &&
-        px - PLAYER_RADIUS < p.x + halfW &&
-        pz + PLAYER_RADIUS > p.z - halfD &&
-        pz - PLAYER_RADIUS < p.z + halfD
+        px + r > p.x - halfW &&
+        px - r < p.x + halfW &&
+        pz + r > p.z - halfD &&
+        pz - r < p.z + halfD
       ) {
         // accept if feet are near the top and not rising hard
-        if (feetY >= top - 0.35 && feetY <= top + 0.55 && vy <= 0.5) {
+        if (feetY >= top - 0.55 && feetY <= top + LAND_SNAP && vy <= 1.2) {
           if (best === null || top > best) best = top;
         }
       }
@@ -146,6 +154,9 @@ const CrystalLogic = (() => {
     PORTAL_RADIUS,
     PLAYER_RADIUS,
     PLAYER_HEIGHT,
+    COYOTE_TIME,
+    JUMP_BUFFER,
+    LAND_SNAP,
     createRunState,
     scoreGem,
     scoreRing,

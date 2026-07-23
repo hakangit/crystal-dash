@@ -12,7 +12,11 @@
   }
 
   Scene3D.init(canvas);
-  Input.bind();
+  Input.bind(canvas);
+  Input.setEnabled(false);
+
+  if (typeof Atmos !== "undefined") Atmos.init();
+  if (typeof Skyships !== "undefined") Skyships.init();
 
   UI.bind({
     onPlay: () => Game.startFromTitle(),
@@ -25,6 +29,6 @@
     UI.showTitle();
   });
 
-  // Soft ambient preview: empty starfield while on title
+  // Soft ambient preview: starfield + ships while on title
   Game.startLoop();
 })();

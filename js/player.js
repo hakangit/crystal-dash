@@ -19,6 +19,9 @@ const Player = (() => {
   let justJumped = false;
   let justDashed = false;
   let trailAccum = 0;
+  let coyote = 0;
+  let jumpBuf = 0;
+  let camYaw = Math.PI; // camera-facing yaw for relative move
 
   function mat(opts) {
     return new THREE.MeshStandardMaterial(opts);
@@ -225,6 +228,7 @@ const Player = (() => {
     pos.z = spawnPt.z;
     vel.x = vel.y = vel.z = 0;
     yaw = Math.PI;
+    camYaw = Math.PI;
     grounded = false;
     wasGrounded = false;
     dashTimer = 0;
@@ -234,6 +238,8 @@ const Player = (() => {
     justLanded = false;
     justJumped = false;
     justDashed = false;
+    coyote = 0;
+    jumpBuf = 0;
     if (root) {
       root.position.set(pos.x, pos.y, pos.z);
       root.rotation.set(0, yaw, 0);
@@ -246,6 +252,7 @@ const Player = (() => {
 
   function getPos() { return pos; }
   function getYaw() { return yaw; }
+  function getCamYaw() { return camYaw; }
   function getMesh() { return root; }
   function isGrounded() { return grounded; }
   function getVel() { return vel; }
@@ -408,25 +415,49 @@ const Player = (() => {
   function update(dt, platforms) {
     const L = CrystalLogic;
     const axis = Input.axis();
+    const look = Input.consumeLook();
     justLanded = false;
     justJumped = false;
     justDashed = false;
 
-    let wishX = axis.x;
-    let wishZ = axis.z;
-
-    const speed = dashTimer > 0 ? L.DASH_SPEED : L.MOVE_SPEED;
-    const control = grounded ? 1 : L.AIR_CONTROL;
-
-    if (wishX !== 0 || wishZ !== 0) {
-      const targetYaw = Math.atan2(wishX, wishZ);
-      let dy = targetYaw - yaw;
+    // mouse look (pointer lock) steers camera + player facing assist
+    if (look.locked) {
+      camYaw -= look.dx * 0.0028;
+      yaw = camYaw;
+    } else {
+      // keep cam yaw near player yaw when unlocked
+      let dy = yaw - camYaw;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
-      yaw += dy * Math.min(1, 14 * dt);
+      camYaw += dy * Math.min(1, 6 * dt);
+    }
 
-      vel.x += wishX * speed * control * dt * 8;
-      vel.z += wishZ * speed * control * dt * 8;
+    // camera-relative wish: W = face direction (sin/cos yaw), A/D strafe
+    const forward = -axis.z; // W => +1
+    const strafe = axis.x;
+    const sin = Math.sin(camYaw);
+    const cos = Math.cos(camYaw);
+    // forward vector = (sin, cos); right = (cos, -sin)
+    let wishX = strafe * cos + forward * sin;
+    let wishZ = strafe * -sin + forward * cos;
+
+    const speed = dashTimer > 0 ? L.DASH_SPEED : L.MOVE_SPEED;
+    const control = grounded || coyote > 0 ? 1 : L.AIR_CONTROL;
+
+    // snappier accel so controls feel responsive
+    const accel = grounded ? 14 : 10;
+
+    if (wishX !== 0 || wishZ !== 0) {
+      if (!look.locked) {
+        const targetYaw = Math.atan2(wishX, wishZ);
+        let dy = targetYaw - yaw;
+        while (dy > Math.PI) dy -= Math.PI * 2;
+        while (dy < -Math.PI) dy += Math.PI * 2;
+        yaw += dy * Math.min(1, 16 * dt);
+      }
+
+      vel.x += wishX * speed * control * dt * accel;
+      vel.z += wishZ * speed * control * dt * accel;
 
       const h = Math.hypot(vel.x, vel.z);
       if (h > speed) {
@@ -443,13 +474,25 @@ const Player = (() => {
       }
     }
 
-    if (Input.consumeJump() && grounded) {
+    // jump buffer
+    if (Input.consumeJump()) jumpBuf = L.JUMP_BUFFER;
+    else jumpBuf = Math.max(0, jumpBuf - dt);
+
+    const canJump = grounded || coyote > 0;
+    if (jumpBuf > 0 && canJump) {
       vel.y = L.JUMP_SPEED;
       grounded = false;
+      coyote = 0;
+      jumpBuf = 0;
       squash = 0.72;
       stretch = 1.22;
       justJumped = true;
       AudioFX.jump();
+    }
+
+    // variable jump height: release early = shorter hop
+    if (!Input.jumpHeld() && vel.y > 3.5) {
+      vel.y *= Math.exp(-8 * dt);
     }
 
     if (Input.consumeDash() && dashTimer <= 0) {
@@ -458,7 +501,7 @@ const Player = (() => {
       const dirZ = Math.cos(yaw);
       vel.x = dirX * L.DASH_SPEED;
       vel.z = dirZ * L.DASH_SPEED;
-      vel.y = Math.max(vel.y, 1.5);
+      vel.y = Math.max(vel.y, 2.2);
       squash = 0.7;
       stretch = 1.35;
       justDashed = true;
@@ -474,10 +517,9 @@ const Player = (() => {
 
     wasGrounded = grounded;
     const gy = L.groundY(platforms, pos.x, pos.z, pos.y, vel.y);
-    if (gy != null && pos.y <= gy + 0.02) {
+    if (gy != null && pos.y <= gy + 0.05) {
       pos.y = gy;
       if (!wasGrounded && vel.y < -2) {
-        // hard land squash
         squash = 0.65;
         stretch = 1.2;
         justLanded = true;
@@ -488,8 +530,10 @@ const Player = (() => {
       }
       vel.y = 0;
       grounded = true;
+      coyote = L.COYOTE_TIME;
     } else {
       grounded = false;
+      coyote = Math.max(0, coyote - dt);
     }
 
     const moving = Math.hypot(vel.x, vel.z) > 0.5;
@@ -522,6 +566,7 @@ const Player = (() => {
     update,
     getPos,
     getYaw,
+    getCamYaw,
     getMesh,
     getVel,
     isGrounded,

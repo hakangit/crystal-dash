@@ -23,6 +23,15 @@ const Game = (() => {
     }
     Player.spawn(data.spawn);
     Scene3D.snapCamera(Player.getPos(), Player.getYaw());
+    if (typeof Skyships !== "undefined") {
+      Skyships.clear();
+      Skyships.init();
+      if (Skyships.setTheme) Skyships.setTheme(data);
+    }
+    if (typeof Atmos !== "undefined") {
+      // atmosphere is persistent; just re-tint
+      if (Atmos.setTheme) Atmos.setTheme(data);
+    }
 
     run = CrystalLogic.createRunState(levelIndex, data);
     run.score = totalScore;
@@ -35,10 +44,11 @@ const Game = (() => {
     totalScore = 0;
     levelIndex = 0;
     Input.reset();
+    Input.setEnabled(true);
     loadLevel(0);
     mode = "playing";
     UI.showPlaying();
-    UI.toast(Levels.get(0).name, 2000);
+    UI.toast(Levels.get(0).name + " · click game to use mouse", 2400);
   }
 
   function nextLevel() {
@@ -49,6 +59,7 @@ const Game = (() => {
       levelIndex += 1;
     }
     Input.reset();
+    Input.setEnabled(true);
     loadLevel(levelIndex);
     mode = "playing";
     UI.showPlaying();
@@ -57,6 +68,7 @@ const Game = (() => {
 
   function retry() {
     Input.reset();
+    Input.setEnabled(true);
     loadLevel(levelIndex);
     mode = "playing";
     UI.showPlaying();
@@ -64,6 +76,8 @@ const Game = (() => {
 
   function toMenu() {
     mode = "title";
+    Input.setEnabled(false);
+    Input.reset();
     World.clear();
     if (typeof FX !== "undefined") FX.clear();
     UI.showTitle();
@@ -122,6 +136,7 @@ const Game = (() => {
     const bonus = CrystalLogic.scoreLevelClear(run, Math.max(0, 120 - run.elapsed));
     totalScore = run.score;
     mode = "complete";
+    Input.setEnabled(false);
     AudioFX.win();
     Scene3D.punchFov(12);
     Scene3D.shake(0.18);
@@ -152,6 +167,7 @@ const Game = (() => {
     if (dead) {
       mode = "gameover";
       run.failed = true;
+      Input.setEnabled(false);
       AudioFX.lose();
       UI.showGameOver(run.score);
       await CrystalSave.saveProgress(CrystalLogic.highScoreSummary(run));
@@ -186,12 +202,15 @@ const Game = (() => {
       run.elapsed += dt;
       const frame = Player.update(dt, World.getPlatforms());
       handlePlayerEvents(frame);
-      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt, {
+      const camYaw = Player.getCamYaw ? Player.getCamYaw() : Player.getYaw();
+      Scene3D.followPlayer(Player.getPos(), camYaw, dt, {
         speedN: frame.speedN || 0,
         dashing: frame.dashed,
       });
       World.animate(dt);
       if (typeof FX !== "undefined") FX.update(dt);
+      if (typeof Skyships !== "undefined") Skyships.update(dt);
+      if (typeof Atmos !== "undefined") Atmos.update(dt, run.elapsed);
       collectGemsAndRings();
 
       if (Player.getPos().y < CrystalLogic.FALL_Y) {
@@ -201,10 +220,15 @@ const Game = (() => {
     } else if (mode === "title") {
       World.animate(dt);
       if (typeof FX !== "undefined") FX.update(dt);
+      if (typeof Skyships !== "undefined") Skyships.update(dt);
+      if (typeof Atmos !== "undefined") Atmos.update(dt, performance.now() * 0.001);
     } else {
       World.animate(dt);
       if (typeof FX !== "undefined") FX.update(dt);
-      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt, {});
+      if (typeof Skyships !== "undefined") Skyships.update(dt);
+      if (typeof Atmos !== "undefined") Atmos.update(dt, run ? run.elapsed : 0);
+      const camYaw = Player.getCamYaw ? Player.getCamYaw() : Player.getYaw();
+      Scene3D.followPlayer(Player.getPos(), camYaw, dt, {});
     }
 
     Scene3D.render();
