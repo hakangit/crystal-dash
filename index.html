@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Crystal Dash 3D</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Nunito:wght@600;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Title screen -->
+  <div class="screen" id="titleScreen">
+    <div class="title-bg" aria-hidden="true"></div>
+    <div class="title-card">
+      <div class="logo-gem" aria-hidden="true">◆</div>
+      <h1>Crystal Dash <span>3D</span></h1>
+      <p class="tagline">Leap across floating islands. Grab the gems. Race the light.</p>
+      <div class="profile-picker" id="profilePicker"></div>
+      <button class="btn primary" id="playBtn" type="button">▶ Play</button>
+      <div class="controls-hint">
+        <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move
+        &nbsp;·&nbsp;
+        <kbd>Space</kbd> jump
+        &nbsp;·&nbsp;
+        <kbd>Shift</kbd> dash
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD (in-game) -->
+  <div class="hud hidden" id="hud">
+    <div class="hud-left">
+      <div class="stat gem"><span class="icon">◆</span> <b id="gemCount">0</b>/<b id="gemTotal">0</b></div>
+      <div class="stat score">Score <b id="scoreVal">0</b></div>
+    </div>
+    <div class="hud-center">
+      <div class="level-label" id="levelLabel">Level 1</div>
+    </div>
+    <div class="hud-right">
+      <div class="stat timer" id="timer">0:00</div>
+      <div class="stat lives">❤ <b id="livesVal">3</b></div>
+    </div>
+  </div>
+
+  <!-- Toast / messages -->
+  <div class="toast hidden" id="toast"></div>
+
+  <!-- Level complete overlay -->
+  <div class="screen overlay hidden" id="completeScreen">
+    <div class="title-card small">
+      <h2 id="completeTitle">Level Clear!</h2>
+      <p id="completeDetail">Great run.</p>
+      <div class="score-big" id="completeScore">0</div>
+      <button class="btn primary" id="nextBtn" type="button">Next Level →</button>
+      <button class="btn ghost" id="menuBtn" type="button">Title Screen</button>
+    </div>
+  </div>
+
+  <!-- Game over overlay -->
+  <div class="screen overlay hidden" id="gameOverScreen">
+    <div class="title-card small">
+      <h2>Fell into the void</h2>
+      <p>The crystals will wait for you.</p>
+      <div class="score-big" id="gameOverScore">0</div>
+      <button class="btn primary" id="retryBtn" type="button">Try Again</button>
+      <button class="btn ghost" id="menuBtn2" type="button">Title Screen</button>
+    </div>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <!-- Three.js from CDN (no build step) -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/logic.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/player.js"></script>
+  <script src="js/world.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
