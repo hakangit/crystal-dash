@@ -37,9 +37,10 @@ js/
   audio.js        Web Audio synth SFX + pad
   save.js         FastAPI progress client
   ui.js           title / HUD / overlays
-  scene3d.js      Three.js renderer + camera
-  player.js       crystal fox mesh + physics
-  world.js        platforms, gems, rings, portal
+  scene3d.js      Three.js renderer + camera juice (FOV/shake)
+  fx.js           particle bursts (gems, dash, land)
+  player.js       crystal fox mesh + idle/run/jump/dash anims
+  world.js        platforms, gems, rings, portal motion
   game.js         state machine
   main.js         boot
 backend/

@@ -3,7 +3,7 @@
  * Game state machine: title → playing → complete / gameover.
  */
 const Game = (() => {
-  let mode = "title"; // title | playing | complete | gameover
+  let mode = "title";
   let levelIndex = 0;
   let run = null;
   let totalScore = 0;
@@ -14,7 +14,8 @@ const Game = (() => {
     levelIndex = Math.max(0, Math.min(Levels.count() - 1, index));
     const data = Levels.get(levelIndex);
     World.clear();
-    const platforms = World.build(data);
+    if (typeof FX !== "undefined") FX.clear();
+    World.build(data);
 
     if (!playerGroup) {
       playerGroup = Player.buildMesh();
@@ -26,7 +27,6 @@ const Game = (() => {
     run = CrystalLogic.createRunState(levelIndex, data);
     run.score = totalScore;
     UI.updateHud(run);
-    return platforms;
   }
 
   async function startFromTitle() {
@@ -43,7 +43,6 @@ const Game = (() => {
 
   function nextLevel() {
     if (levelIndex >= Levels.count() - 1) {
-      // replay from start keeping vibe
       totalScore = 0;
       levelIndex = 0;
     } else {
@@ -57,10 +56,7 @@ const Game = (() => {
   }
 
   function retry() {
-    // keep totalScore from previous completed levels only — reset this level attempt
-    // recreate run with current totalScore baseline from previous clears
     Input.reset();
-    // strip this attempt's partial score: reload level with totalScore as base
     loadLevel(levelIndex);
     mode = "playing";
     UI.showPlaying();
@@ -69,6 +65,7 @@ const Game = (() => {
   function toMenu() {
     mode = "title";
     World.clear();
+    if (typeof FX !== "undefined") FX.clear();
     UI.showTitle();
     CrystalSave.renderPicker();
   }
@@ -86,6 +83,8 @@ const Game = (() => {
       if (L.dist3(p.x, p.y + 0.6, p.z, g.x, g.y, g.z) < L.GEM_RADIUS) {
         run.collectedGemIds[i] = true;
         World.hideGem(i);
+        if (typeof FX !== "undefined") FX.gemCollect(g.x, g.y, g.z);
+        Scene3D.punchFov(4);
         const pts = L.scoreGem(run);
         AudioFX.gem();
         UI.toast("+" + pts + " gem", 900);
@@ -99,6 +98,9 @@ const Game = (() => {
       if (L.dist3(p.x, p.y + 0.6, p.z, r.x, r.y, r.z) < L.RING_RADIUS) {
         run.collectedRingIds[i] = true;
         World.hideRing(i);
+        if (typeof FX !== "undefined") FX.ringBoost(r.x, r.y, r.z);
+        Scene3D.punchFov(10);
+        Scene3D.shake(0.12);
         L.scoreRing(run);
         AudioFX.ring();
         UI.toast("Boost ring!", 900);
@@ -106,9 +108,11 @@ const Game = (() => {
       }
     }
 
-    // portal
     const portal = World.getPortalPos();
-    if (portal && L.dist3(p.x, p.y + 0.6, p.z, portal.x, portal.y, portal.z) < L.PORTAL_RADIUS) {
+    if (
+      portal &&
+      L.dist3(p.x, p.y + 0.6, p.z, portal.x, portal.y, portal.z) < L.PORTAL_RADIUS
+    ) {
       finishLevel();
     }
   }
@@ -119,13 +123,21 @@ const Game = (() => {
     totalScore = run.score;
     mode = "complete";
     AudioFX.win();
+    Scene3D.punchFov(12);
+    Scene3D.shake(0.18);
     UI.updateHud(run);
 
     const isLast = levelIndex >= Levels.count() - 1;
     const title = isLast ? "You beat Crystal Dash!" : "Level Clear!";
     const detail =
-      run.gemsCollected + "/" + run.gemsTotal + " gems · bonus +" + bonus.total +
-      (isLast ? " · Best " + Math.max(CrystalSave.getBest(), run.score) : "");
+      run.gemsCollected +
+      "/" +
+      run.gemsTotal +
+      " gems · bonus +" +
+      bonus.total +
+      (isLast
+        ? " · Best " + Math.max(CrystalSave.getBest(), run.score)
+        : "");
     UI.showComplete(title, detail, run.score, isLast);
 
     await CrystalSave.saveProgress(CrystalLogic.highScoreSummary(run));
@@ -134,6 +146,7 @@ const Game = (() => {
   async function handleFall() {
     if (!run || run.finished || run.failed) return;
     AudioFX.fall();
+    Scene3D.shake(0.2);
     const dead = CrystalLogic.loseLife(run);
     UI.updateHud(run);
     if (dead) {
@@ -144,11 +157,25 @@ const Game = (() => {
       await CrystalSave.saveProgress(CrystalLogic.highScoreSummary(run));
       return;
     }
-    // respawn
     const data = World.getLevel();
     Player.spawn(data.spawn);
     Scene3D.snapCamera(Player.getPos(), Player.getYaw());
     UI.toast("Respawn · " + run.lives + " left", 1200);
+  }
+
+  function handlePlayerEvents(frame) {
+    const p = Player.getPos();
+    if (Player.consumeJumped()) {
+      if (typeof FX !== "undefined") FX.jumpPuff(p.x, p.y, p.z);
+    }
+    if (Player.consumeLanded()) {
+      if (typeof FX !== "undefined") FX.landDust(p.x, p.y, p.z);
+      Scene3D.shake(0.06);
+    }
+    if (Player.consumeDashed()) {
+      Scene3D.punchFov(9);
+      Scene3D.shake(0.08);
+    }
   }
 
   function tick() {
@@ -157,9 +184,14 @@ const Game = (() => {
 
     if (mode === "playing" && run) {
       run.elapsed += dt;
-      Player.update(dt, World.getPlatforms());
-      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt);
+      const frame = Player.update(dt, World.getPlatforms());
+      handlePlayerEvents(frame);
+      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt, {
+        speedN: frame.speedN || 0,
+        dashing: frame.dashed,
+      });
       World.animate(dt);
+      if (typeof FX !== "undefined") FX.update(dt);
       collectGemsAndRings();
 
       if (Player.getPos().y < CrystalLogic.FALL_Y) {
@@ -167,11 +199,12 @@ const Game = (() => {
       }
       UI.updateHud(run);
     } else if (mode === "title") {
-      // gentle idle: spin stars only
       World.animate(dt);
+      if (typeof FX !== "undefined") FX.update(dt);
     } else {
       World.animate(dt);
-      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt);
+      if (typeof FX !== "undefined") FX.update(dt);
+      Scene3D.followPlayer(Player.getPos(), Player.getYaw(), dt, {});
     }
 
     Scene3D.render();
@@ -182,7 +215,9 @@ const Game = (() => {
     tick();
   }
 
-  function getMode() { return mode; }
+  function getMode() {
+    return mode;
+  }
 
   return {
     startFromTitle,
