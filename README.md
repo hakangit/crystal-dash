@@ -19,11 +19,15 @@ Two ways:
 
 ### Controls
 
-| Key | Action |
-|-----|--------|
-| **W A S D** / arrows | Move |
-| **Space** | Jump |
-| **Shift** | Dash |
+| Input | Action |
+|-------|--------|
+| **W A S D** / arrows | Move (camera-relative) |
+| **Space** or **left click** | Jump (coyote + buffer) |
+| **Shift** / **F** / **right click** | Dash |
+| **Mouse** (click game to lock) | Look / steer |
+| Hold **left click** | Soft auto-run toward cursor |
+
+Easier feel: higher jump, stronger air control, bigger collect hitboxes.
 
 ## Project layout
 
