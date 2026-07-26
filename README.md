@@ -3,6 +3,10 @@
 A browser 3D platformer. Dash a glowing crystal fox across floating islands,
 collect gems, blast through boost rings, and dive into golden portals.
 
+Background **Trek-inspired skyships** (original silhouettes — cruiser, raider,
+freighter, runabout, scout) drift on distant flybys with cyan warp trails.
+Decorative only; they never collide with platforms.
+
 Built with plain HTML/CSS/JS + [Three.js](https://threejs.org/) (CDN, no build
 step). An optional Python backend saves high scores per player.
 
@@ -42,6 +46,8 @@ js/
   save.js         FastAPI progress client
   ui.js           title / HUD / overlays
   scene3d.js      Three.js renderer + camera juice (FOV/shake)
+  atmos.js        aurora, moon, satellites, godrays
+  skyships.js     Trek-inspired background ships + warp trails
   fx.js           particle bursts (gems, dash, land)
   player.js       crystal fox mesh + idle/run/jump/dash anims
   world.js        platforms, gems, rings, portal motion
@@ -63,6 +69,11 @@ start-game.cmd    one-click launcher
 3. **Void Garden** — long gaps, full gem hunt  
 
 ## Backend API
+
+On Windows, the launcher stores progress in
+`%LOCALAPPDATA%\CrystalDash3D\progress.db`, where SQLite can safely create its
+transaction files. An existing `backend\progress.db` is copied there
+automatically the first time the updated launcher runs.
 
 | Method | Route | Purpose |
 |--------|-------|---------|

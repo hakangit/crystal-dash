@@ -12,10 +12,11 @@ const Atmos = (() => {
   let satellites = [];
   let cones = [];
 
+  // Cool starfield blues — pairs with Federation skyships
   const THEMES = [
-    { aurora: [0x00ff9d, 0x9d00ff, 0x00cfff], moon: 0xe8f4ff, ray: 0x88ccff },
-    { aurora: [0xff5ee0, 0x00ffe0, 0xffe95e], moon: 0xffe0f0, ray: 0xff9de0 },
-    { aurora: [0xff7b00, 0x00ff5e, 0x7b00ff], moon: 0xfff2cc, ray: 0xffc266 },
+    { aurora: [0x3de0ff, 0x5b7f9a, 0x88aacc], moon: 0xe0eef8, ray: 0x6a9ecc },
+    { aurora: [0x4ae8ff, 0x4a8aaa, 0x70b0d0], moon: 0xd8ecf8, ray: 0x5eb0e0 },
+    { aurora: [0x5ad0f0, 0x6a7f98, 0x8090b0], moon: 0xe4e8f0, ray: 0x7890b8 },
   ];
   let theme = THEMES[0];
 
